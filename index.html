@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spelling Bee : Français (Avancé)</title>
+    <style>
+        body {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #ffffff;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            text-align: center;
+        }
+
+        .header {
+            position: absolute;
+            top: 20px;
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            z-index: 10;
+            padding: 0 10px;
+            box-sizing: border-box;
+        }
+
+        .controls-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 10px 18px;
+            border-radius: 50px;
+            border: none;
+            font-size: 0.9rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-reiniciar { background-color: rgba(255, 255, 255, 0.2); color: white; backdrop-filter: blur(5px); }
+        .btn-reiniciar:hover { background-color: rgba(255, 255, 255, 0.3); }
+        
+        .btn-precedent { background-color: #e67e22; color: white; display: none; }
+        .btn-precedent:hover { background-color: #d35400; }
+
+        .btn-phrase { background-color: #57d1ff; color: #000; display: none; }
+        .btn-phrase:hover { background-color: #3ab5e6; }
+
+        .btn-repetir { background-color: #00d2ff; color: #000; display: none; }
+        .btn-repetir:hover { background-color: #3a7bd5; color: white; }
+
+        .btn-epeler { background-color: #9b59b6; color: white; display: none; }
+        .btn-epeler:hover { background-color: #8e44ad; }
+        
+        .btn-correct { background-color: #00b09b; color: white; font-size: 1.1rem; padding: 15px 30px; }
+        .btn-correct:hover { background-color: #96c93d; }
+        
+        .btn-incorrect { background-color: #ff416c; color: white; font-size: 1.1rem; padding: 15px 30px; }
+        .btn-incorrect:hover { background-color: #ff4b2b; }
+        
+        .btn-pratiquer { background-color: #fceabb; color: #283c86; font-size: 1.1rem; margin-top: 20px; }
+
+        button:active { transform: scale(0.95); }
+
+        #display-container {
+            width: 85%;
+            height: 45%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 30px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            padding: 30px;
+            user-select: none;
+            transition: all 0.3s ease;
+            margin-top: 40px;
+        }
+
+        #display-container:active { transform: scale(0.98); }
+
+        #nombre-display {
+            font-weight: 800;
+            word-wrap: break-word;
+            line-height: 1.2;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            transition: color 0.3s ease;
+        }
+
+        #traduccion-display {
+            font-size: 1.5rem;
+            color: rgba(255, 255, 255, 0.6);
+            font-style: italic;
+            margin-top: 15px;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            height: 30px;
+        }
+
+        .instruccion {
+            margin-top: 20px;
+            color: #f8b500;
+            font-size: 1.1rem;
+            font-weight: 600;
+            pointer-events: none;
+            letter-spacing: 0.5px;
+        }
+
+        #evaluation-container {
+            display: none;
+            gap: 20px;
+            margin-top: 30px;
+            width: 100%;
+            justify-content: center;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .contador {
+            position: absolute;
+            bottom: 20px;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 1rem;
+            letter-spacing: 1px;
+        }
+
+        @media (max-width: 450px) {
+            .controls-group { width: 100%; justify-content: center; }
+            button { font-size: 0.8rem; padding: 10px 14px; }
+            #display-container { margin-top: 70px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="controls-group">
+            <button class="btn-reiniciar" onclick="reinitialiserTout()">↺ Recommencer</button>
+            <button class="btn-precedent" id="btnPrecedent" onclick="revenirPrecedent(event)">⏪ Précédent</button>
+        </div>
+        <div class="controls-group">
+            <button class="btn-phrase" id="btnPhrase" onclick="jouerPhrase(event)">💬 Phrase</button>
+            <button class="btn-epeler" id="btnEpeler" onclick="epelerAudio(event)">🔤 Épeler</button>
+            <button class="btn-repetir" id="btnRepetir" onclick="repeterAudio(event)">🔊 Écouter</button>
+        </div>
+    </div>
+
+    <div id="display-container" onclick="gererClic()">
+        <div id="nombre-display">TOUCHER ICI</div>
+        <div id="traduccion-display"></div>
+        <div class="instruccion" id="instruccion">Pour commencer le jeu</div>
+    </div>
+
+    <div id="evaluation-container">
+        <button class="btn-incorrect" onclick="marquerIncorrect(event)">❌ Faux</button>
+        <button class="btn-correct" onclick="marquerCorrect(event)">✅ Correct</button>
+    </div>
+
+    <button class="btn-pratiquer" id="btnPratiquer" style="display: none;" onclick="pratiquerDifficiles()">
+        🔄 Pratiquer les mots difficiles (<span id="difficiles-count">0</span>)
+    </button>
+
+    <div class="contador" id="contador">Restants : 0 / Total : 0</div>
+
+    <script>
+        const tousLesMots = [
+            { fr: "adresse", es: "dirección", phrase: "Mon adresse est 10 rue de la Gare." },
+            { fr: "nationalité", es: "nacionalidad", phrase: "Quelle est votre nationalité ?" },
+            { fr: "anniversaire", es: "cumpleaños", phrase: "J'organise une fête pour mon anniversaire." },
+            { fr: "téléphone", es: "teléfono", phrase: "Voici mon numéro de téléphone." },
+            { fr: "étudiant", es: "estudiante", phrase: "L'étudiant lit un livre à la bibliothèque." },
+            { fr: "professeur", es: "profesor", phrase: "Le professeur explique la leçon." },
+            { fr: "cousin", es: "primo", phrase: "Mon cousin joue au football." },
+            { fr: "cousine", es: "prima", phrase: "Ma cousine habite en Espagne." },
+            { fr: "grand-père", es: "abuelo", phrase: "Mon grand-père lit le journal." },
+            { fr: "grand-mère", es: "abuela", phrase: "Ma grand-mère prépare un gâteau." },
+            { fr: "appartement", es: "apartamento", phrase: "J'habite dans un bel appartement." },
+            { fr: "chambre", es: "habitación", phrase: "Ma chambre est très spacieuse." },
+            { fr: "balcon", es: "balcón", phrase: "Il y a des fleurs sur le balcon." },
+            { fr: "escalier", es: "escalera", phrase: "Faites attention en descendant l'escalier." },
+            { fr: "jardin", es: "jardín", phrase: "Nous avons un grand jardin avec des arbres." },
+            { fr: "restaurant", es: "restaurante", phrase: "Nous dînons au restaurant ce soir." },
+            { fr: "délicieux", es: "delicioso", phrase: "Ce repas est vraiment délicieux." },
+            { fr: "légumes", es: "verduras", phrase: "Il faut manger des légumes tous les jours." },
+            { fr: "déjeuner", es: "almuerzo", phrase: "Que veux-tu manger pour le déjeuner ?" },
+            { fr: "chocolat", es: "chocolate", phrase: "J'adore le gâteau au chocolat." },
+            { fr: "croissant", es: "cruasán", phrase: "Je prends un croissant avec mon café." },
+            { fr: "poisson", es: "pescado", phrase: "Le chat aime manger du poisson." },
+            { fr: "fromage blanc", es: "queso blanco", phrase: "Elle mange du fromage blanc avec du miel." },
+            { fr: "violet", es: "violeta / morado", phrase: "J'ai acheté un pull violet." },
+            { fr: "marron", es: "marrón", phrase: "Mon chien a les yeux marron." },
+            { fr: "orange", es: "naranja", phrase: "Je bois un jus d'orange." },
+            { fr: "veste", es: "chaqueta", phrase: "Il fait froid, mets ta veste." },
+            { fr: "manteau", es: "abrigo", phrase: "En hiver, je porte un long manteau." },
+            { fr: "chemise", es: "camisa", phrase: "Il porte une chemise blanche élégante." },
+            { fr: "jupe", es: "falda", phrase: "Elle porte une jupe plissée." },
+            { fr: "chaussettes", es: "calcetines", phrase: "Je dois acheter de nouvelles chaussettes." },
+            { fr: "voiture", es: "coche / auto", phrase: "Ma voiture est garée devant la maison." },
+            { fr: "métro", es: "metro", phrase: "Je prends le métro pour aller au travail." },
+            { fr: "avion", es: "avión", phrase: "L'avion décolle dans une heure." },
+            { fr: "bateau", es: "barco", phrase: "Le bateau navigue sur l'océan." },
+            { fr: "camion", es: "camión", phrase: "Un gros camion roule sur l'autoroute." },
+            { fr: "voyage", es: "viaje", phrase: "Nous préparons notre prochain voyage." },
+            { fr: "cinéma", es: "cine", phrase: "Ce soir, nous allons au cinéma." },
+            { fr: "lecture", es: "lectura", phrase: "La lecture est ma passion." },
+            { fr: "peinture", es: "pintura", phrase: "Il fait de la peinture sur toile." },
+            { fr: "photographie", es: "fotografía", phrase: "La photographie est un art." },
+            { fr: "ordinateur", es: "ordenador / computadora", phrase: "Je travaille sur mon ordinateur." },
+            { fr: "internet", es: "internet", phrase: "Je cherche des informations sur internet." },
+            { fr: "bibliothèque", es: "biblioteca", phrase: "J'emprunte des livres à la bibliothèque." },
+            { fr: "université", es: "universidad", phrase: "Mon frère étudie à l'université." },
+            { fr: "sympathique", es: "simpático/a", phrase: "Notre nouveau voisin est très sympathique." },
+            { fr: "intelligent", es: "inteligente", phrase: "Ce garçon est très intelligent." },
+            { fr: "bavard", es: "hablador", phrase: "Cet élève est un peu bavard en classe." },
+            { fr: "généreux", es: "generoso", phrase: "Merci pour ton aide, tu es très généreux." },
+            { fr: "sérieux", es: "serio", phrase: "Il est très sérieux dans son travail." },
+            { fr: "timide", es: "tímido", phrase: "La petite fille est un peu timide." },
+            { fr: "patient", es: "paciente", phrase: "Il faut être patient avec les enfants." }
+        ];
+
+        let motsDisponibles = [];
+        let motsDifficiles = [];
+        let motActuel = null;
+        let motPrecedent = null; 
+        let etatActuel = "DEBUT"; 
+
+        let synth = window.speechSynthesis;
+
+        function gererClic() {
+            if (etatActuel === "DEBUT" || etatActuel === "FIN") {
+                motSuivant();
+            } else if (etatActuel === "CACHE") {
+                revelerMot();
+            }
+        }
+
+        function motSuivant() {
+            document.getElementById('evaluation-container').style.display = "none";
+            document.getElementById('btnPratiquer').style.display = "none";
+            document.getElementById('traduccion-display').style.opacity = "0";
+
+            if (motsDisponibles.length === 0) {
+                terminerSession();
+                return;
+            }
+
+            if (motActuel !== null) {
+                motPrecedent = motActuel;
+                document.getElementById('btnPrecedent').style.display = "block";
+            }
+
+            const index = Math.floor(Math.random() * motsDisponibles.length);
+            motActuel = motsDisponibles.splice(index, 1)[0];
+            
+            etatActuel = "CACHE";
+            ajusterPolice("???");
+            document.getElementById('nombre-display').style.color = "rgba(255,255,255,0.7)";
+            document.getElementById('instruccion').innerText = "Épelez et touchez pour révéler";
+            
+            document.getElementById('btnRepetir').style.display = "block";
+            document.getElementById('btnPhrase').style.display = "block"; // Affiche phrase
+            document.getElementById('btnEpeler').style.display = "none"; 
+            
+            actualiserCompteur();
+            jouerAudio(motActuel.fr);
+        }
+
+        function jouerPhrase(event) {
+            event.stopPropagation();
+            if (motActuel && motActuel.phrase) {
+                synth.cancel();
+                let utterThis = new SpeechSynthesisUtterance(motActuel.phrase);
+                utterThis.lang = 'fr-FR';
+                utterThis.rate = 0.8; 
+                synth.speak(utterThis);
+            }
+        }
+
+        function revenirPrecedent(event) {
+            event.stopPropagation();
+            if (!motPrecedent) return;
+
+            if (motActuel) {
+                motsDisponibles.push(motActuel);
+            }
+
+            motActuel = motPrecedent;
+            motPrecedent = null; 
+
+            motsDifficiles = motsDifficiles.filter(mot => mot.fr !== motActuel.fr);
+
+            etatActuel = "CACHE";
+            document.getElementById('evaluation-container').style.display = "none";
+            document.getElementById('traduccion-display').style.opacity = "0";
+            document.getElementById('btnPrecedent').style.display = "none"; 
+            document.getElementById('btnEpeler').style.display = "none"; 
+            document.getElementById('btnPhrase').style.display = "block"; // Affiche phrase au retour
+            
+            ajusterPolice("???");
+            document.getElementById('nombre-display').style.color = "rgba(255,255,255,0.7)";
+            document.getElementById('instruccion').innerText = "Épelez et touchez pour révéler";
+            
+            actualiserCompteur();
+            jouerAudio(motActuel.fr);
+        }
+
+        function revelerMot() {
+            etatActuel = "REVELE";
+            document.getElementById('nombre-display').style.color = "#ffffff";
+            ajusterPolice(motActuel.fr);
+            
+            const tradDisplay = document.getElementById('traduccion-display');
+            tradDisplay.innerText = motActuel.es;
+            tradDisplay.style.opacity = "1";
+
+            document.getElementById('instruccion').innerText = "Avez-vous bien épelé le mot ?";
+            document.getElementById('evaluation-container').style.display = "flex";
+            
+            document.getElementById('btnEpeler').style.display = "block";
+            document.getElementById('btnPhrase').style.display = "none"; // Cache la phrase à la révélation
+            document.getElementById('btnPrecedent').style.display = "none";
+        }
+
+        function marquerCorrect(event) {
+            event.stopPropagation();
+            motSuivant();
+        }
+
+        function marquerIncorrect(event) {
+            event.stopPropagation();
+            if (!motsDifficiles.includes(motActuel)) {
+                motsDifficiles.push(motActuel);
+            }
+            motSuivant();
+        }
+
+        function terminerSession() {
+            etatActuel = "FIN";
+            document.getElementById('btnRepetir').style.display = "none";
+            document.getElementById('btnPhrase').style.display = "none";
+            document.getElementById('btnEpeler').style.display = "none";
+            document.getElementById('btnPrecedent').style.display = "none";
+            document.getElementById('evaluation-container').style.display = "none";
+            document.getElementById('traduccion-display').style.opacity = "0";
+            motPrecedent = null;
+            
+            if (motsDifficiles.length > 0) {
+                ajusterPolice("TERMINÉ");
+                document.getElementById('nombre-display').style.color = "#fceabb";
+                document.getElementById('instruccion').innerText = "Vous avez quelques mots à réviser.";
+                
+                document.getElementById('difficiles-count').innerText = motsDifficiles.length;
+                document.getElementById('btnPratiquer').style.display = "inline-block";
+            } else {
+                ajusterPolice("PARFAIT !");
+                document.getElementById('nombre-display').style.color = "#00b09b";
+                document.getElementById('instruccion').innerText = "Vous avez tout épelé correctement !";
+            }
+        }
+
+        function pratiquerDifficiles() {
+            motsDisponibles = [...motsDifficiles];
+            motsDifficiles = []; 
+            motPrecedent = null;
+            motSuivant();
+        }
+
+        function reinitialiserTout() {
+            motsDisponibles = [...tousLesMots];
+            motsDifficiles = [];
+            motActuel = null;
+            motPrecedent = null;
+            etatActuel = "DEBUT";
+            
+            document.getElementById('nombre-display').innerText = "PRÊT !";
+            document.getElementById('nombre-display').style.color = "#ffffff";
+            document.getElementById('nombre-display').style.fontSize = "60px";
+            document.getElementById('traduccion-display').style.opacity = "0";
+            document.getElementById('instruccion').innerText = "Touchez l'écran pour commencer";
+            
+            document.getElementById('btnRepetir').style.display = "none";
+            document.getElementById('btnPhrase').style.display = "none";
+            document.getElementById('btnEpeler').style.display = "none";
+            document.getElementById('btnPrecedent').style.display = "none";
+            document.getElementById('evaluation-container').style.display = "none";
+            document.getElementById('btnPratiquer').style.display = "none";
+            
+            actualiserCompteur();
+        }
+
+        function jouerAudio(texte) {
+            synth.cancel();
+            let utterThis = new SpeechSynthesisUtterance(texte);
+            utterThis.lang = 'fr-FR';
+            utterThis.rate = 0.8; 
+            synth.speak(utterThis);
+        }
+
+        function repeterAudio(event) {
+            event.stopPropagation(); 
+            if (motActuel) {
+                jouerAudio(motActuel.fr);
+            }
+        }
+
+        function epelerAudio(event) {
+            event.stopPropagation(); 
+            if (motActuel) {
+                synth.cancel();
+                
+                const dictionnaireAccents = {
+                    "é": "e accent aigu",
+                    "è": "e accent grave",
+                    "ê": "e accent circonflexe",
+                    "ë": "e tréma",
+                    "à": "a accent grave",
+                    "â": "a accent circonflexe",
+                    "î": "i accent circonflexe",
+                    "ï": "i tréma",
+                    "ô": "o accent circonflexe",
+                    "ù": "u accent grave",
+                    "û": "u accent circonflexe",
+                    "ü": "u tréma",
+                    "ç": "c cédille",
+                    "-": "trait d'union",
+                    " ": "espace"
+                };
+
+                let lettres = Array.from(motActuel.fr.toLowerCase()).map(char => {
+                    return dictionnaireAccents[char] || char;
+                });
+
+                let texteEpeler = lettres.join(', ');
+                
+                let utterThis = new SpeechSynthesisUtterance(texteEpeler);
+                utterThis.lang = 'fr-FR';
+                utterThis.rate = 0.7; 
+                synth.speak(utterThis);
+            }
+        }
+
+        function ajusterPolice(texte) {
+            const display = document.getElementById('nombre-display');
+            const containerWidth = window.innerWidth * 0.8;
+            let fontSize = 90;
+
+            display.style.fontSize = fontSize + "px";
+            display.innerText = texte;
+
+            while (display.offsetWidth > containerWidth && fontSize > 20) {
+                fontSize -= 5;
+                display.style.fontSize = fontSize + "px";
+            }
+        }
+
+        function actualiserCompteur() {
+            document.getElementById('contador').innerText = 
+                `Restants : ${motsDisponibles.length} / Total : ${tousLesMots.length}`;
+        }
+
+        window.onresize = () => {
+            const texteActuel = document.getElementById('nombre-display').innerText;
+            ajusterPolice(texteActuel);
+        };
+
+        window.onload = reinitialiserTout;
+    </script>
+</body>
+</html>
